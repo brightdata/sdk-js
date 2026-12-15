@@ -221,13 +221,14 @@ try {
             '--types',
             'node',
             path.join(here, '..', 'tests', 'types', 'bright-search.mts'),
+            path.join(here, '..', 'tests', 'types', 'datasets.mts'),
         ],
         { stdio: 'inherit', cwd: path.join(here, '..') },
     );
-    console.log('  ✓ Bright Search NodeNext declaration consumer');
+    console.log('  ✓ Bright Search and datasets NodeNext declaration consumers');
 } catch {
     failures++;
-    console.error('  ✗ Bright Search NodeNext declaration consumer');
+    console.error('  ✗ Bright Search and datasets NodeNext declaration consumers');
 }
 
 if (failures > 0) {

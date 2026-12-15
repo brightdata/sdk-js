@@ -210,8 +210,15 @@ describe('BaseDataset', () => {
     test('getMetadata() calls correct endpoint with dataset_id', async () => {
         const metadata = {
             id: 'gd_l1viktl72bvl7bjuj0',
-            name: 'LinkedIn Profiles',
-            fields: [{ name: 'name', type: 'string' }],
+            fields: {
+                url: {
+                    type: 'url',
+                    active: true,
+                    normalize: null,
+                    validation_rules: [],
+                },
+                name: { type: 'text', pii: true },
+            },
         };
         mockRequest.mockResolvedValueOnce(mockResponse(metadata));
 
@@ -220,6 +227,8 @@ describe('BaseDataset', () => {
         const result = await dataset.getMetadata();
 
         expect(result).toEqual(metadata);
+        expect(result.fields.url?.type).toBe('url');
+        expect(result.fields.name?.pii).toBe(true);
         const calledUrl = mockRequest.mock.calls[0][0] as string;
         expect(calledUrl).toContain(
             '/datasets/gd_l1viktl72bvl7bjuj0/metadata',

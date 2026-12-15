@@ -9,18 +9,20 @@ export interface DatasetInfo {
 
 /** Schema field descriptor returned by /datasets/{id}/metadata */
 export interface DatasetField {
-    name: string;
     type: string;
     description?: string;
     required?: boolean;
+    active?: boolean;
+    normalize?: string | null;
+    validation_rules?: unknown[];
+    pii?: boolean;
 }
 
 /** Full metadata for a dataset */
 export interface DatasetMetadata {
     id: string;
-    name: string;
-    description?: string;
-    fields: DatasetField[];
+    /** Field names are the keys of the metadata response. */
+    fields: Record<string, DatasetField>;
 }
 
 /** Status of a dataset snapshot */
