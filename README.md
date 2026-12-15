@@ -347,7 +347,9 @@ const list = await ds.list();
 
 // Get field metadata for a dataset
 const meta = await ds.instagramProfiles.getMetadata();
-console.log(meta.fields); // [{ name, type, description }, ...]
+for (const [name, field] of Object.entries(meta.fields)) {
+    console.log(name, field.type, field.description);
+}
 
 // Query a dataset (triggers a snapshot)
 const snapshotId = await ds.instagramProfiles.query(
