@@ -52,7 +52,10 @@ export type {
 
 // ── Browser API ────────────────────────────────────────────────
 export { BrowserService } from './api/browser/service.js';
-export type { BrowserConnectOptions } from './schemas/browser.js';
+export type {
+    BrowserConnectOptions,
+    BrowserResolveOptions,
+} from './schemas/browser.js';
 
 // ── Subpath re-exports (backward compat) ─────────────────────────
 // Consumers can also import these from '@brightdata/sdk/scrapers',

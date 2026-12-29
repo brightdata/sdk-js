@@ -317,22 +317,36 @@ console.log(status.status); // 'queued' | 'running' | 'done' | 'failed'
 
 ### Browser API
 
-Build CDP WebSocket URLs for connecting Playwright, Puppeteer, or Selenium to Bright Data's cloud browsers. Credentials come from `browserUsername`/`browserPassword` options or `BRIGHTDATA_BROWSERAPI_USERNAME`/`BRIGHTDATA_BROWSERAPI_PASSWORD` env vars.
+Build CDP WebSocket URLs for connecting Playwright, Puppeteer, or Selenium to Bright Data's cloud browsers.
+
+Your API token is all you need. Name your Browser API zone and the SDK looks up its credentials:
 
 ```javascript
-// Get a connection URL
-const url = client.browser.getConnectUrl();
-
-// Geo-target the browser with a 2-letter country code
-const usUrl = client.browser.getConnectUrl({ country: 'us' });
-
-// Connect with Playwright
 import { chromium } from 'playwright';
+
+const client = new bdclient(); // API token only
+const url = await client.browser.resolveConnectUrl({
+    zone: 'my_browser_zone',
+    country: 'us', // optional 2-letter country code
+});
+
 const browser = await chromium.connectOverCDP(url);
 const page = await browser.newPage();
 await page.goto('https://example.com');
 const html = await page.content();
 await browser.close();
+```
+
+`zone` is the name of a Browser API zone from your [control panel](https://brightdata.com/cp/zones). The first call makes two API requests; the results are cached for the life of the client, so create a new client after rotating a zone password. An unknown zone raises `ZoneError`, listing the Browser API zones on your account; a token the API rejects or refuses raises `AuthenticationError`. The URL contains the zone password, so treat it as a secret and do not log it.
+
+If you already have the zone credentials, `getConnectUrl()` builds the URL synchronously without any request. Credentials come from the `browserUsername`/`browserPassword` options, or else the `BRIGHTDATA_BROWSERAPI_USERNAME`/`BRIGHTDATA_BROWSERAPI_PASSWORD` env vars:
+
+```javascript
+const client = new bdclient({
+    browserUsername: 'brd-customer-<customer_id>-zone-<zone_name>',
+    browserPassword: '<zone_password>',
+});
+const url = client.browser.getConnectUrl({ country: 'us' });
 ```
 
 ### Datasets
@@ -408,8 +422,8 @@ If none are found, the client throws with instructions to log in or set a token.
 BRIGHTDATA_API_TOKEN=your_api_token                  # BRIGHTDATA_API_KEY also accepted
 BRIGHTDATA_WEB_UNLOCKER_ZONE=your_web_unlocker_zone  # Optional
 BRIGHTDATA_SERP_ZONE=your_serp_zone                  # Optional
-BRIGHTDATA_BROWSERAPI_USERNAME=your_browser_username # Optional, for Browser API
-BRIGHTDATA_BROWSERAPI_PASSWORD=your_browser_password # Optional, for Browser API
+BRIGHTDATA_BROWSERAPI_USERNAME=your_browser_username # Optional, only for browser.getConnectUrl()
+BRIGHTDATA_BROWSERAPI_PASSWORD=your_browser_password # Optional, only for browser.getConnectUrl()
 BRIGHTDATA_VERBOSE=1                                  # Optional, enable verbose logging
 ```
 > **Tip:** When loading these from a `.env` file with `node --env-file=.env`,

@@ -38,6 +38,8 @@ export const API_ENDPOINT = {
     REQUEST: `${API_BASE_URL}/request`,
     ZONE: `${API_BASE_URL}/zone`,
     ZONE_LIST: `${API_BASE_URL}/zone/get_active_zones`,
+    ZONE_PASSWORDS: `${API_BASE_URL}/zone/passwords`,
+    ACCOUNT_STATUS: `${API_BASE_URL}/status`,
     SCRAPE_ASYNC: `${API_BASE_URL}/datasets/v3/trigger`,
     SCRAPE_SYNC: `${API_BASE_URL}/datasets/v3/scrape`,
     SNAPSHOT_STATUS: `${API_BASE_URL}/datasets/v3/progress/{snapshot_id}`,
