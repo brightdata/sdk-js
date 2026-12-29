@@ -199,7 +199,8 @@ and null values are preserved. Debug controls require account permission and
 their internal configuration is not a stable SDK schema.
 
 Failures use the existing SDK error families. HTTP 400 produces `ValidationError`,
-401/403 `AuthenticationError`, and other HTTP failures `APIError`. Available
+401/403 `AuthenticationError` (its message names which token was sent and quotes
+Bright Data's reason), and other HTTP failures `APIError`. Available
 response details are on `error.context`:
 
 ```typescript
@@ -503,7 +504,20 @@ try {
 
 ### AuthenticationError: invalid API key
 
-If you get this error, check the following in order:
+The error message says which token the SDK sent and what Bright Data replied, for example:
+
+```text
+invalid API key: Bright Data rejected the token from BRIGHTDATA_API_TOKEN (1a2b****5c4d, 36 chars)
+(HTTP 401: Invalid credentials). Check your API tokens at https://brightdata.com/cp/api_tokens
+```
+
+Compare the source and the first and last 4 characters with the token you expect. The message
+adds a hint when the token looks like a proxy username, a `user:password` pair, or a token that
+lost its dashes. Obvious mistakes are caught before any request: a placeholder such as
+`your_api_token` or an empty value throws `ValidationError` when the client is created, and a
+token with stray spaces or a `\r` line ending is trimmed with a warning.
+
+If the message doesn't settle it, check the following in order:
 
 1. **Verify the token itself** works, outside the SDK:
    ```bash
@@ -519,11 +533,9 @@ If you get this error, check the following in order:
 3. **Check your `.env` file:** no quotes, no spaces around `=`, no trailing
    whitespace, and the token copied exactly (including dashes). Prefer LF line
    endings.
-4. **Print what actually loaded:**
-   ```js
-   console.log(JSON.stringify(process.env.BRIGHTDATA_API_TOKEN));
-   ```
-   Hidden characters like `\r` will be visible in the output.
+4. **Check which variable won.** `BRIGHTDATA_API_TOKEN` is used before
+   `BRIGHTDATA_API_KEY`, and an `apiKey` option overrides both. The error names
+   the one that was used.
 
 ## Support
 
