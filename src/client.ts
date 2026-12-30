@@ -198,28 +198,22 @@ export class bdclient {
             new ScraperStudioService({ transport: this.transport }),
         );
 
-        defineLazy(this, 'browser', () => {
-            const username =
-                opt.browserUsername ||
-                process.env.BRIGHTDATA_BROWSERAPI_USERNAME;
-            const password =
-                opt.browserPassword ||
-                process.env.BRIGHTDATA_BROWSERAPI_PASSWORD;
-
-            if (!username || !password) {
-                throw new ValidationError(
-                    'Browser API requires credentials. Pass browserUsername and browserPassword to the client, ' +
-                        'or set BRIGHTDATA_BROWSERAPI_USERNAME and BRIGHTDATA_BROWSERAPI_PASSWORD environment variables.',
-                );
-            }
-
-            return new BrowserService({
-                username,
-                password,
+        // Explicit credentials (option, then env var) are only needed for
+        // getConnectUrl(); resolveConnectUrl() looks them up with the API token.
+        defineLazy(this, 'browser', () =>
+            new BrowserService({
+                username:
+                    opt.browserUsername ||
+                    process.env.BRIGHTDATA_BROWSERAPI_USERNAME,
+                password:
+                    opt.browserPassword ||
+                    process.env.BRIGHTDATA_BROWSERAPI_PASSWORD,
                 host: opt.browserHost,
                 port: opt.browserPort,
-            });
-        });
+                transport: this.transport,
+                zonesAPI: this.zonesAPI,
+            }),
+        );
 
         defineLazy(this, 'crawler', () => {
             const snapshotOps = new SnapshotAPI({ transport: this.transport });

@@ -27,7 +27,8 @@ export const ClientOptionsSchema = z.object({
     ratePeriod: z.number().positive().optional(),
     timeout: z.number().min(1000).max(300_000).optional(),
 
-    // Browser API credentials (optional — only needed for client.browser)
+    // Browser API credentials (optional — only needed for client.browser.getConnectUrl();
+    // client.browser.resolveConnectUrl() looks them up with the API token)
     browserUsername: z.string().optional(),
     browserPassword: z.string().optional(),
     browserHost: z.string().optional(),
