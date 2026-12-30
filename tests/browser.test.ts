@@ -255,6 +255,8 @@ describe('BrowserService.resolveConnectUrl', () => {
         ['non-string zone', { zone: 42 }],
         ['zone with a slash', { zone: 'a/b' }],
         ['zone with a space', { zone: 'my zone' }],
+        ['zone with a hyphen', { zone: 'my-country-de' }],
+        ['zone with capitals', { zone: 'My_Browser' }],
         ['bad country', { zone: 'my_browser', country: 'usa' }],
     ])('rejects %s before any request', async (_label, opts) => {
         const { service, request } = makeService();

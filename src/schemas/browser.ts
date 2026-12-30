@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { ZoneNameSchema } from './shared.js';
 
 const CountrySchema = z
     .string()
@@ -20,7 +21,7 @@ export const BrowserResolveOptionsSchema = z.object({
         .string({ error: ZONE_REQUIRED })
         .trim()
         .min(1, ZONE_REQUIRED)
-        .regex(/^[A-Za-z0-9_-]+$/, 'zone name contains invalid characters'),
+        .pipe(ZoneNameSchema),
     country: CountrySchema,
 });
 
