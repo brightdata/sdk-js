@@ -16,7 +16,9 @@ export const LogLevelSchema = z.enum([
 ]);
 
 export const ClientOptionsSchema = z.object({
-    apiKey: ApiKeySchema.optional(),
+    // Checked after resolution (trimmed, with the placeholder/empty checks),
+    // so a bad value is reported for what it is rather than as "too short".
+    apiKey: z.string().optional(),
     webUnlockerZone: ZoneNameSchema.optional(),
     serpZone: ZoneNameSchema.optional(),
     logLevel: LogLevelSchema.optional(),

@@ -1,5 +1,9 @@
 import type { Dispatcher } from 'undici';
-import { Transport, classifyTransportError } from '../../core/transport.js';
+import {
+    Transport,
+    classifyTransportError,
+    tokenNoteOf,
+} from '../../core/transport.js';
 import {
     BrightSearchCategorySchema,
     BrightSearchJSONObjectSchema,
@@ -15,6 +19,7 @@ import type {
 import { assertSchema } from '../../schemas/utils.js';
 import { z } from 'zod';
 import { API_ENDPOINT } from '../../utils/constants.js';
+import { authFailureMessage } from '../../utils/auth.js';
 import {
     APIError,
     AuthenticationError,
@@ -47,6 +52,7 @@ function responseError(
     context: HTTPResponseContext,
     message: string,
     cause?: unknown,
+    tokenNote?: string,
 ): BRDError {
     const excerpt = context.responseText?.slice(0, 512);
     const detail = excerpt ? `${message}: ${excerpt}` : message;
@@ -55,7 +61,11 @@ function responseError(
         error = new ValidationError(detail);
     } else if (context.statusCode === 401 || context.statusCode === 403) {
         error = new AuthenticationError(
-            'invalid API key or insufficient permissions',
+            authFailureMessage(
+                context.statusCode,
+                context.responseText ?? '',
+                tokenNote,
+            ),
         );
     } else {
         const apiError = new APIError(detail, context.statusCode);
@@ -154,6 +164,10 @@ export class BrightSearchService {
             url,
             method: 'POST',
         };
+        // Names the client's token in 401/403 errors; absent for test doubles.
+        const tokenNote = tokenNoteOf(response);
+        const fail = (message: string, cause?: unknown) =>
+            responseError(context, message, cause, tokenNote);
 
         let bytes: ArrayBuffer;
         try {
@@ -161,8 +175,7 @@ export class BrightSearchService {
         } catch (cause) {
             response.body.destroy();
             if (response.statusCode !== 200) {
-                throw responseError(
-                    context,
+                throw fail(
                     'Bright Search response body could not be read',
                     cause,
                 );
@@ -193,21 +206,13 @@ export class BrightSearchService {
         } catch (cause) {
             // Replacement text is diagnostic display only, never parsed identity.
             context.responseText = new TextDecoder().decode(bytes);
-            throw responseError(
-                context,
-                'Bright Search returned invalid UTF-8',
-                cause,
-            );
+            throw fail('Bright Search returned invalid UTF-8', cause);
         }
         let data: unknown;
         try {
             data = JSON.parse(context.responseText) as unknown;
         } catch (cause) {
-            throw responseError(
-                context,
-                'Bright Search returned invalid JSON',
-                cause,
-            );
+            throw fail('Bright Search returned invalid JSON', cause);
         }
         context.responseJson = data;
         if (
@@ -219,16 +224,12 @@ export class BrightSearchService {
             context.reqId = data.req_id;
         }
         if (response.statusCode !== 200) {
-            throw responseError(context, 'Unexpected Bright Search status');
+            throw fail('Unexpected Bright Search status');
         }
         try {
             return new BrightSearchPage(data, context.responseHeaders);
         } catch (cause) {
-            throw responseError(
-                context,
-                'Invalid Bright Search response envelope',
-                cause,
-            );
+            throw fail('Invalid Bright Search response envelope', cause);
         }
     }
 }

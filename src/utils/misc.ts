@@ -52,9 +52,6 @@ export const dropEmptyKeys = (obj: Record<string, unknown>) => {
     }
 };
 
-export const maskKey = (key: string) =>
-    key.length > 8 ? `***${key.slice(-4)}` : '***';
-
 export const sleep = (ms: number) =>
     new Promise((resolve) => setTimeout(resolve, ms));
 

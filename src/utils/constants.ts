@@ -1,5 +1,6 @@
 export const PACKAGE_VERSION = process.env.BRD_PACKAGE_VERSION || 'dev';
 export const USER_AGENT = `brightdata-sdk-js/${PACKAGE_VERSION}`;
+export const API_TOKENS_URL = 'https://brightdata.com/cp/api_tokens';
 
 // API Configuration
 export const DEFAULT_CONCURRENCY = 10;

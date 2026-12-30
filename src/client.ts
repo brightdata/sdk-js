@@ -13,12 +13,18 @@ import { CrawlerService } from './api/crawler/service.js';
 import { SnapshotAPI } from './api/scrape/snapshot.js';
 import { setup as setupLogger, getLogger } from './utils/logger.js';
 import {
+    API_TOKENS_URL,
     DEFAULT_WEB_UNLOCKER_ZONE,
     DEFAULT_SERP_ZONE,
 } from './utils/constants.js';
 import { ValidationError, AuthenticationError } from './utils/errors.js';
 import { readCliCredentials, type AuthSource } from './utils/cli-credentials.js';
-import { maskKey } from './utils/misc.js';
+import {
+    describeToken,
+    isPlaceholderToken,
+    maskToken,
+    type TokenOrigin,
+} from './utils/auth.js';
 import { writeContent, stringifyResults, getFilename } from './utils/files.js';
 import { assertSchema } from './schemas/utils.js';
 import { ScrapeOptionsSchema } from './schemas/request.js';
@@ -64,24 +70,24 @@ function defineLazy<T>(obj: object, key: string, factory: () => T): void {
  *
  * @example
  * ```javascript
- * // Basic usage
+ * // Basic usage — the account API token from https://brightdata.com/cp/api_tokens
+ * // (not a zone username or password)
  * const client = new bdclient({
- *     api_token: 'your-api-token'
+ *     apiKey: process.env.MY_BRIGHTDATA_TOKEN,
  * });
  *
  * // Advanced configuration
  * const client = new bdclient({
- *     api_token: 'brd-customer-hl_12345-zone-web:abc123',
- *     auto_create_zones: true,
- *     web_unlocker_zone: 'my_web_zone',
- *     serp_zone: 'my_serp_zone',
- *     log_level: 'DEBUG',
- *     verbose: true
+ *     apiKey: process.env.MY_BRIGHTDATA_TOKEN,
+ *     autoCreateZones: true,
+ *     webUnlockerZone: 'my_web_zone',
+ *     serpZone: 'my_serp_zone',
+ *     logLevel: 'DEBUG',
+ *     verbose: true,
  * });
  *
- * // Using environment variables
- * process.env.BRIGHTDATA_API_TOKEN = 'your-key';
- * const client = new bdclient(); // Automatically uses env var
+ * // Using environment variables: BRIGHTDATA_API_TOKEN (or BRIGHTDATA_API_KEY)
+ * const client = new bdclient(); // Automatically uses the env var
  * ```
  */
 export class bdclient {
@@ -127,41 +133,77 @@ export class bdclient {
         this.logger.info('initializing Bright Data SDK client');
 
         // Resolve the API token by precedence: param → env → CLI store → error,
-        // recording how it was obtained (authSource) for the User-Agent.
-        let resolved: string | undefined;
+        // recording how it was obtained: `authSource` for the User-Agent
+        // (telemetry), `origin` for messages people read.
+        let raw: string;
+        let origin: TokenOrigin;
         let authSource: AuthSource;
-        if (opt.apiKey) {
-            resolved = opt.apiKey.trim();
+        if (opt.apiKey !== undefined) {
+            // An explicitly passed '' is reported as empty, not silently skipped.
+            raw = opt.apiKey;
+            origin = 'the apiKey option';
             authSource = 'param';
         } else if (BRIGHTDATA_API_TOKEN || BRIGHTDATA_API_KEY) {
             // `||` (not `??`): an empty BRIGHTDATA_API_TOKEN falls through to KEY.
-            resolved = (BRIGHTDATA_API_TOKEN || BRIGHTDATA_API_KEY)!.trim();
+            origin = BRIGHTDATA_API_TOKEN
+                ? 'BRIGHTDATA_API_TOKEN'
+                : 'BRIGHTDATA_API_KEY';
+            raw = (BRIGHTDATA_API_TOKEN || BRIGHTDATA_API_KEY)!;
             authSource = 'env';
         } else {
             const cliKey = readCliCredentials();
-            if (cliKey) {
-                resolved = cliKey;
-                authSource = 'cli_credentials';
-            } else {
+            if (!cliKey) {
                 throw new AuthenticationError(
                     'No API token found. Run `npx @brightdata/cli login` or set ' +
-                        'BRIGHTDATA_API_TOKEN. Get a token at ' +
-                        'https://brightdata.com/cp/api_tokens',
+                        `BRIGHTDATA_API_TOKEN. Get a token at ${API_TOKENS_URL}`,
                 );
             }
+            raw = cliKey;
+            origin = 'the Bright Data CLI login';
+            authSource = 'cli_credentials';
+        }
+
+        // Refuse only values that can never be a real token; anything else
+        // goes to the API, and a rejection explains itself (see describeToken).
+        const resolved = raw.trim();
+        const Origin = origin.charAt(0).toUpperCase() + origin.slice(1);
+        if (!resolved) {
+            throw new ValidationError(
+                `${Origin} is set but empty. Get a token at ${API_TOKENS_URL}`,
+            );
+        }
+        if (isPlaceholderToken(resolved)) {
+            throw new ValidationError(
+                `${Origin} contains the placeholder text '${resolved}', not a real API token. ` +
+                    `Get a token at ${API_TOKENS_URL}, or run \`npx @brightdata/cli login\`.`,
+            );
+        }
+        if (resolved !== raw) {
+            const lineBreak = /[\r\n]/.test(raw)
+                ? ' or a line break (\\r\\n)'
+                : '';
+            this.logger.warning(
+                `The API token from ${origin} had surrounding whitespace${lineBreak} ` +
+                    'and was trimmed. If it comes from a .env file, check its line endings (use LF).',
+            );
         }
         const apiKey = assertSchema(
             ApiKeySchema,
             resolved,
             'bdclient.options.apiKey',
         );
+        const tokenNote = describeToken(origin, apiKey);
 
-        this.logger.info(`API key validated successfully: ${maskKey(apiKey)}`);
+        // Hints stay out of this line: they are for rejection errors only.
+        this.logger.info(
+            `using API token from ${origin} (${maskToken(apiKey)})`,
+        );
         this.logger.info('HTTP client configured with secure headers');
 
         this.transport = new Transport({
             apiKey,
             authSource,
+            tokenNote,
             timeout: opt.timeout,
             rateLimit: opt.rateLimit,
             ratePeriod: opt.ratePeriod,

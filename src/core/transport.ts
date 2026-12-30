@@ -25,12 +25,22 @@ import {
     NetworkTimeoutError,
     ValidationError,
 } from '../utils/errors.js';
-import { getAuthHeaders } from '../utils/auth.js';
+import { authFailureMessage, getAuthHeaders } from '../utils/auth.js';
 import type { AuthSource } from '../utils/cli-credentials.js';
 import { getLogger, logRequest } from '../utils/logger.js';
 import { RateLimiter } from './rate-limiter.js';
 
 const { dns, retry } = interceptors;
+
+// Each response remembers a masked description of the token that produced it,
+// so the code that turns a 401/403 into an error can name that token without
+// every service passing it along. Keyed by response, so it stays correct with
+// several clients and is freed together with the response.
+const tokenNotes = new WeakMap<object, string>();
+
+/** The token note `Transport` attached to this response, if any. */
+export const tokenNoteOf = (response: object): string | undefined =>
+    tokenNotes.get(response);
 
 const TIMEOUT_ERROR_NAMES = new Set([
     'HeadersTimeoutError',
@@ -82,6 +92,8 @@ function unregisterOpenTransport(): void {
 export interface TransportOptions {
     apiKey: string;
     authSource?: AuthSource;
+    /** Masked description of the token (never the token itself), shown in 401/403 errors. */
+    tokenNote?: string;
     timeout?: number;
     connections?: number;
     rateLimit?: number;
@@ -110,6 +122,7 @@ export class Transport {
     private agent: Dispatcher;
     private baseAgent: Dispatcher;
     private authHeaders: Record<string, string>;
+    private tokenNote?: string;
     private defaultTimeout: number;
     private rateLimiter: RateLimiter | null;
     private closed = false;
@@ -117,6 +130,7 @@ export class Transport {
 
     constructor(opts: TransportOptions) {
         this.authHeaders = getAuthHeaders(opts.apiKey, opts.authSource);
+        this.tokenNote = opts.tokenNote;
         this.defaultTimeout = opts.timeout ?? DEFAULT_TIMEOUT;
         this.rateLimiter =
             opts.rateLimit && opts.rateLimit > 0
@@ -217,6 +231,7 @@ export class Transport {
         try {
             // eslint-disable-next-line @typescript-eslint/no-unsafe-argument, @typescript-eslint/no-explicit-any
             const response = await lib_request(url, requestOpts as any);
+            if (this.tokenNote) tokenNotes.set(response, this.tokenNote);
             const durationMs = Date.now() - start;
             this.logger.debug(
                 `${method} ${urlStr} → ${response.statusCode} (${durationMs}ms)`,
@@ -353,10 +368,14 @@ export function classifyTransportError(err: unknown): never {
     throw new NetworkError(`Network error: ${e.message}`, { cause: e });
 }
 
-export function throwInvalidStatus(status: number, responseTxt: string): never {
+export function throwInvalidStatus(
+    status: number,
+    responseTxt: string,
+    tokenNote?: string,
+): never {
     if (status === 401 || status === 403) {
         throw new AuthenticationError(
-            'invalid API key or insufficient permissions',
+            authFailureMessage(status, responseTxt, tokenNote),
         );
     }
 
@@ -396,5 +415,5 @@ export async function assertResponse(
     } catch {
         bodyText = '(response body unreadable)';
     }
-    throwInvalidStatus(response.statusCode, bodyText);
+    throwInvalidStatus(response.statusCode, bodyText, tokenNoteOf(response));
 }
