@@ -42,7 +42,7 @@ const PLACEHOLDERS = new Set([
 ]);
 
 export const isPlaceholderToken = (token: string): boolean =>
-    PLACEHOLDERS.has(token.toLowerCase().replace(/[\s_-]/g, ''));
+    PLACEHOLDERS.has(token.toLowerCase().replace(/[\s_\-[\]<>]/g, ''));
 
 /**
  * Hints for text that looks like a known mistake. They are only ever shown

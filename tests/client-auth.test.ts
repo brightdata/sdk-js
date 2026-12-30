@@ -136,7 +136,11 @@ describe('bdclient token checks at construction', () => {
     });
 
     it.each([
-        ['the apiKey option', () => new bdclient({ apiKey: 'your_token' })],
+        // The README quick-start form, brackets included.
+        [
+            'the apiKey option',
+            () => new bdclient({ apiKey: '[your_api_token]' }),
+        ],
         [
             'BRIGHTDATA_API_TOKEN',
             () => {
@@ -211,7 +215,10 @@ describe('bdclient token checks at construction', () => {
     });
 
     it('hints are never printed at construction', () => {
-        new bdclient({ apiKey: 'brd-customer-hl_12345-zone-web:abc123' });
+        new bdclient({
+            apiKey: 'brd-customer-hl_12345-zone-web:abc123',
+            verbose: true,
+        });
         expect(output.join('\n')).not.toMatch(/proxy|username/);
     });
 

@@ -49,6 +49,8 @@ describe('isPlaceholderToken', () => {
         'your-api-key',
         'your-key',
         'Your Token',
+        '[your_api_token]',
+        '<your_api_token>',
     ])('recognises %s', (value) => {
         expect(isPlaceholderToken(value)).toBe(true);
     });

@@ -22,6 +22,7 @@ import { readCliCredentials, type AuthSource } from './utils/cli-credentials.js'
 import {
     describeToken,
     isPlaceholderToken,
+    maskToken,
     type TokenOrigin,
 } from './utils/auth.js';
 import { writeContent, stringifyResults, getFilename } from './utils/files.js';
@@ -193,7 +194,10 @@ export class bdclient {
         );
         const tokenNote = describeToken(origin, apiKey);
 
-        this.logger.info(`using API token ${tokenNote}`);
+        // Hints stay out of this line: they are for rejection errors only.
+        this.logger.info(
+            `using API token from ${origin} (${maskToken(apiKey)})`,
+        );
         this.logger.info('HTTP client configured with secure headers');
 
         this.transport = new Transport({
