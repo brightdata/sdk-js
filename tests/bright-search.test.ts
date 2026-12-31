@@ -345,6 +345,17 @@ describe('Bright Search contracts', () => {
         expect(page.reqId).toBe('changed');
         expect(page.meta).toBe(raw.meta);
     });
+    it('accepts a response without source and matched', async () => {
+        const { source: _source, ...raw } = envelope();
+        const { matched: _matched, ...meta } = raw.meta;
+        const body = { ...raw, meta };
+        request.mockResolvedValue(response(body));
+        const page = await call('company', 'q', { mode: 'instant' });
+        expect(page.source).toBeUndefined();
+        expect(page.meta.matched).toBeUndefined();
+        expect(page.documents).toHaveLength(2);
+        expect(page.toJSON()).toEqual(body);
+    });
     it('allows an empty page', () => {
         const raw = { ...envelope(), documents: [] };
         expect(new BrightSearchPage(raw).documents).toEqual([]);
@@ -356,6 +367,15 @@ describe('Bright Search contracts', () => {
         {},
         { ...envelope(), req_id: 1 },
         { ...envelope(), source: null },
+        {
+            ...envelope(),
+            meta: {
+                matched: null,
+                coverage_percent: 50,
+                offset: 0,
+                limit: 10,
+            },
+        },
         { ...envelope(), documents: {} },
         { ...envelope(), documents: [{ bright_id: 1, data: {} }] },
         { ...envelope(), documents: [{ bright_id: 'id', data: [] }] },

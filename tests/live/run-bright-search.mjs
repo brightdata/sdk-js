@@ -233,7 +233,10 @@ export function checkPage(c, page) {
     if (e.outcome !== 'success')
         errors.push(`Expected ${e.outcome}, received a page`);
     if (!page.reqId) errors.push('Request ID missing');
-    if (page.source !== (e.source ?? r.source ?? SOURCES[c.category]))
+    if (
+        page.source !== undefined &&
+        page.source !== (e.source ?? r.source ?? SOURCES[c.category])
+    )
         errors.push('Unexpected source');
     for (const [key, fallback] of [
         ['offset', 0],

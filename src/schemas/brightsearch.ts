@@ -166,10 +166,11 @@ export const BrightSearchOptionsSchema = z
 export const BrightSearchEnvelopeSchema = z
     .object({
         req_id: z.string(),
-        source: z.string(),
+        // The API may omit source and meta.matched; check them only when sent.
+        source: z.string().optional(),
         meta: z
             .object({
-                matched: z.number(),
+                matched: z.number().optional(),
                 coverage_percent: z.number(),
                 offset: z.int(),
                 limit: z.int(),
