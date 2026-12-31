@@ -56,11 +56,22 @@ const fifth: Promise<BrightSearchPage> = service.search(
 );
 const page = await first;
 const id: string = page.reqId;
-const matched: number = page.meta.matched;
+const matched: number | undefined = page.meta.matched;
+const source: string | undefined = page.source;
 const unknownField: unknown = page.documents[0]?.data.future;
 declare const context: HTTPResponseContext;
 const requestId: string | undefined = context.reqId;
-void [second, third, fourth, fifth, id, matched, unknownField, requestId];
+void [
+    second,
+    third,
+    fourth,
+    fifth,
+    id,
+    matched,
+    source,
+    unknownField,
+    requestId,
+];
 void [business, ecommerce];
 
 // @ts-expect-error companies belong under search.business

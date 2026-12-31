@@ -173,7 +173,8 @@ sparse data, nulls and the server's document order. `reqId`, `source`, `meta`,
 `documents` and `explain` read that body; `toJSON()` returns the same envelope
 reference. Mutations to `raw` are reflected in these accessors. Selected
 `responseHeaders` are separate and are not added to serialized page JSON.
-`meta.matched` is a reached count, generally a lower bound; interpret it alongside
+The API may omit `source` and `meta.matched`; both are then `undefined`. When
+present, `meta.matched` is a lower bound; interpret it alongside
 `coverage_percent`, not as a guaranteed total. Partial coverage does not establish
 that all matching records were searched.
 

@@ -136,6 +136,13 @@ for (const format of ['esm', 'cjs']) {
             '/search/people': 'linkedin_people',
             '/search/ecommerce': 'retail_products_live',
         };
+        // People omits source and matched, as the API may do.
+        const responseBody = (source) => {
+            if (source !== 'linkedin_people') return { ...body, source };
+            const { source: _source, meta, ...rest } = body;
+            const { matched: _matched, ...paging } = meta;
+            return { ...rest, meta: paging };
+        };
         const requests = [];
         server = createServer(async (req, res) => {
             const chunks = [];
@@ -146,7 +153,7 @@ for (const format of ['esm', 'cjs']) {
                 body: JSON.parse(Buffer.concat(chunks).toString()),
             });
             res.writeHead(200, { 'Content-Type': 'application/json' });
-            res.end(JSON.stringify({ ...body, source: sources[req.url] }));
+            res.end(JSON.stringify(responseBody(sources[req.url])));
         });
         server.listen(0, '127.0.0.1');
         await once(server, 'listening');
@@ -170,7 +177,7 @@ for (const format of ['esm', 'cjs']) {
         ];
         for (const [index, source] of Object.values(sources).entries()) {
             assert.ok(pages[index] instanceof search.BrightSearchPage);
-            assert.deepEqual(pages[index].toJSON(), { ...body, source });
+            assert.deepEqual(pages[index].toJSON(), responseBody(source));
         }
         assert.deepEqual(requests, [
             {

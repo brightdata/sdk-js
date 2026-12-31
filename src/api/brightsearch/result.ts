@@ -6,7 +6,7 @@ import type {
 } from '../../schemas/brightsearch.js';
 import { assertSchema } from '../../schemas/utils.js';
 
-/** One page. matched is a reached count, not a promise of a complete total. */
+/** One page. meta.matched, when present, is a reached count, not a total. */
 export class BrightSearchPage {
     readonly raw: BrightSearchEnvelope;
     readonly responseHeaders: Record<string, string>;
@@ -21,7 +21,8 @@ export class BrightSearchPage {
     get reqId(): string {
         return this.raw.req_id;
     }
-    get source(): string {
+    /** The index that answered, or undefined when the API does not report it. */
+    get source(): string | undefined {
         return this.raw.source;
     }
     get meta(): BrightSearchMeta {
